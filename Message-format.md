@@ -24,13 +24,13 @@ Read section comprises of multiple groups, each group can be a Table group or an
 
 A Table group starts with
 ```
-<'T', relid: u32, csn: u32, ntuples: u32>
+<'T', relid: u32, n: u32, csn: u32>
 ```
 - `relid` is the id of the table.
-- `csn` is the commit sequence number of the latest transaction that modified the table. If this is zero, the following `ntuples` tuples are validated.
-- `ntuples` is the number of tuples being read from the table. This value and the following `ntuples` tuples are ignored if `csn` is larger than zero.
+- `csn` is the commit sequence number of the latest transaction that modified the table. If this is zero, the following `n` tuples are validated.
+- `n` is the number of tuples being read from the table. This value and the following `n` tuples are ignored if `csn` is larger than zero.
 
-followed by an array of size `ntuples` (possibly zero) of
+followed by an array of size `n` (possibly zero) of
 ```
 <blocknum: u32, offset: u16, xmin: u32>
 <blocknum: u32, offset: u16, xmin: u32>
@@ -44,12 +44,12 @@ followed by an array of size `ntuples` (possibly zero) of
 
 An Index group starts with
 ```
-<'I', relid: u32, npages: u32>
+<'I', relid: u32, n: u32>
 ```
 - `i_relid` is the id of the index.
-- `npages` is the number of pages read.
+- `n` is the number of pages read.
 
-followed by an array of size `npages` (possibly zero) of
+followed by an array of size `n` (possibly zero) of
 ```
 <blocknum: u32, csn: u32>
 <blocknum: u32, csn: u32>
