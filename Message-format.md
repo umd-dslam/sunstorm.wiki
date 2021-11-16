@@ -46,7 +46,7 @@ An Index group starts with
 ```
 <'I', relid: u32, n: u32>
 ```
-- `i_relid` is the id of the index.
+- `relid` is the id of the index.
 - `n` is the number of pages read.
 
 followed by an array of size `n` (possibly zero) of
