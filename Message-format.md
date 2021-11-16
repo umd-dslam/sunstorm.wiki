@@ -6,7 +6,7 @@ The overall format is:
 <write-section>
 ```
 
-**Header**
+## Header
 
 The format of the the header is:
 ```
@@ -16,25 +16,38 @@ The format of the the header is:
 - `xid` is the id of the transaction.
 - `read-length` is the length of the read section.
 
-**Read section**
+## Read section
 
 Read section comprises of multiple groups, each group can be a Table group or an Index group.
 
-A Table group is
+### Table group
+
+A Table group starts with
 ```
-<'T', relid: u32, csn: u32>
+<'T', relid: u32, csn: u32, ntuples: u32>
 ```
 - `relid` is the id of the table.
-- `csn` is the commit sequence number of the latest transaction that modified the table.
+- `csn` is the commit sequence number of the latest transaction that modified the table. If this is zero, the following `ntuples` tuples are validated.
+- `ntuples` is the number of tuples being read from the table. This value and the following `ntuples` tuples are ignored if `csn` is larger than zero.
+
+followed by an array of size `ntuples` (possibly zero) of
+```
+<blocknum: u32, offset: u16, xmin: u32>
+<blocknum: u32, offset: u16, xmin: u32>
+...
+```
+- `blocknum` is the block number of the page containing the tuple.
+- `offset` is the offset of the tuple within the page.
+- `xmin` is the xmin of the tuple being read.
+
+### Index group
 
 An Index group starts with
 ```
-<'I', i_relid: u32, t_relid: u32, npages: u32, ntuples: u32>
+<'I', relid: u32, npages: u32>
 ```
 - `i_relid` is the id of the index.
-- `t_relid` is the id of the table associated with the index.
 - `npages` is the number of pages read.
-- `ntuples` is the number of tuples read.
 
 followed by an array of size `npages` (possibly zero) of
 ```
@@ -45,16 +58,6 @@ followed by an array of size `npages` (possibly zero) of
 - `blocknum` is the block number to identify the page.
 - `csn` is the commit sequence number of the latest transaction that modified the page.
 
-followed by an array of size `ntuples` of
-```
-<blocknum: u32, offset: u16, xmin: u32>
-<blocknum: u32, offset: u16, xmin: u32>
-...
-```
-- `blocknum` is the block number of the page containing the tuple.
-- `offset` is the offset of the tuple within the page.
-- `xmin` is the xmin of the tuple being read.
-
-**Write section**
+## Write section
 
 This section uses a subset of the [logical replication message formats of PostgreSQL](https://www.postgresql.org/docs/current/protocol-logicalrep-message-formats.html). The messages being used are: Relation, Insert, Update, and Delete.
