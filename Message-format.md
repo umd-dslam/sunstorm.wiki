@@ -27,8 +27,8 @@ A Table group starts with
 <'T', relid: u32, n: u32, csn: u32>
 ```
 - `relid` is the id of the table.
-- `csn` is the commit sequence number of the latest transaction that modified the table. If this is zero, the following `n` tuples are validated.
 - `n` is the number of tuples being read from the table. This value and the following `n` tuples are ignored if `csn` is larger than zero.
+- `csn` is the commit sequence number of the latest transaction that modified the table. If this is zero, the following `n` tuples are validated.
 
 followed by an array of size `n` (possibly zero) of
 ```
