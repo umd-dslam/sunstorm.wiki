@@ -32,13 +32,12 @@ A Table group starts with
 
 followed by an array of size `n` (possibly zero) of
 ```
-<blocknum: u32, offset: u16, xmin: u32>
-<blocknum: u32, offset: u16, xmin: u32>
+<blocknum: u32, offset: u16>
+<blocknum: u32, offset: u16>
 ...
 ```
 - `blocknum` is the block number of the page containing the tuple.
 - `offset` is the offset of the tuple within the page.
-- `xmin` is the xmin of the tuple being read.
 
 ### Index group
 
