@@ -1,6 +1,5 @@
+This guide shows how to run the transaction server with multi-region Neon using an example with 2 regions set up on the same local machine.
 # Start multi-region Neon
-
-This section shows how to bootstrap and run Neon in multi-region mode. As an example, 2 regions will be set up on the same local machine. 
 
 ## Set up the environment
 Clone the [Neon (formerly known as "zenith") database repo](https://github.com/poojanilangekar/zenith), checkout the `remotexact` branch, then build it with `make`.
@@ -91,4 +90,12 @@ Change to `r2` and do the same thing, with the arguments switched to `r2`
 ```bash
 neon start
 neon pg start r2 --regions r1,r2 --branch-name r2 --port 55434
+```
+
+# Start the transaction servers
+```bash
+target/debug/xactserver --connect-pg 127.0.0.1:55433 --node-id 0 --nodes 127.0.0.1:23000,127.0.0.1:23001
+```
+```bash
+target/debug/xactserver --connect-pg 127.0.0.1:55434 --listen-pg 127.0.0.1:10001 --node-id 1 --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
