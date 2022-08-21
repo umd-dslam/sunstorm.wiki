@@ -3,7 +3,7 @@
 This section shows how to bootstrap and run Neon in multi-region mode. As an example, 2 regions will be set up on the same local machine. 
 
 ## Set up the environment
-Clone the Neon (formerly known as "zenith") database repo: https://github.com/poojanilangekar/zenith, checkout the `remotexact` branch and build it with `make`.
+Clone the [Neon (formerly known as "zenith") database repo](https://github.com/poojanilangekar/zenith), checkout the `remotexact` branch, then build it with `make`.
 
 For convenience, create an alias to the `target/debug/neon_local` binary:
 ```
