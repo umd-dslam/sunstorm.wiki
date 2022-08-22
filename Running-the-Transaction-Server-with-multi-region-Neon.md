@@ -18,10 +18,6 @@ alias neon=$NEON_PATH/target/debug/neon_local
 
 Run `source env` to export the environment variable and create the convenient alias.
 
-Copy [this script](https://gist.github.com/ctring/8de2fd146b6715e462ba953c2c5c8ba1) into a file called `clone-neon.py`, then install the `toml` python package:
-```
-pip3 install toml
-```
 
 ## Bootstrap the database
 ### Set up the bootstrapping database
@@ -65,19 +61,22 @@ Stop all Neon processes
 neon stop
 ```
 
-Create a new directory called `r2` then run the `clone-neon` script above to create another copy of the database for other regions:
+Create a new directory called `r2` then run the `clone-neon` script in this repo to create another copy of the database for other regions (you may need to install the python package toml to run the script):
 ```bash
 $ python3 clone-neon.py r1 r2
-08-21 15:52:51  INFO - Found '.neon' in 'r1/'
-08-21 15:52:52  INFO - Cloned '.neon' to 'r2/'
-08-21 15:52:52  INFO - Updated 'pageserver.toml/listen_http_addr':      127.0.0.1:9898 => 127.0.0.1:9899
-08-21 15:52:52  INFO - Updated 'pageserver.toml/listen_pg_addr':        127.0.0.1:64000 => 127.0.0.1:64001
-08-21 15:52:52  INFO - Updated 'config/pageserver.listen_http_addr':    127.0.0.1:9898 => 127.0.0.1:9899
-08-21 15:52:52  INFO - Updated 'config/pageserver.listen_pg_addr':      127.0.0.1:64000 => 127.0.0.1:64001
-08-21 15:52:52  INFO - Updated 'config/safekeepers.http_port':  7676 => 7677
-08-21 15:52:52  INFO - Updated 'config/safekeepers.pg_port':    5454 => 5455
-08-21 15:52:52  INFO - Renamed 'safekeepers/sk1' to 'safekeepers/sk2'
+08-21 19:58:24  INFO - Found '.neon' in 'n1/'
+08-21 19:58:25  INFO - Cloned '.neon' to 'n2/'
+08-21 19:58:25  INFO - Updated 'pageserver.toml/listen_http_addr':      127.0.0.1:9898 => 127.0.0.1:9899
+08-21 19:58:25  INFO - Updated 'pageserver.toml/listen_pg_addr':        127.0.0.1:64000 => 127.0.0.1:64001
+08-21 19:58:25  INFO - Updated 'config/pageserver.listen_http_addr':    127.0.0.1:9898 => 127.0.0.1:9899
+08-21 19:58:25  INFO - Updated 'config/pageserver.listen_pg_addr':      127.0.0.1:64000 => 127.0.0.1:64001
+08-21 19:58:25  INFO - Updated 'config/xactserver.listen_pg_addr':      127.0.0.1:10000 => 127.0.0.1:10001
+08-21 19:58:25  INFO - Updated 'config/safekeepers.http_port':  7676 => 7677
+08-21 19:58:25  INFO - Updated 'config/safekeepers.pg_port':    5454 => 5455
+08-21 19:58:25  INFO - Renamed 'safekeepers/sk1' to 'safekeepers/sk2'
 ```
+As can be seen in this log, in addition to cloning the database, this tool also changes the port numbers in the config so that the 2 copies of Neon do not collide with each other when running on the same machine.
+
 **NOTE**: If you have more than 2 regions, use different number for the `-o` argument of the `clone-neon` script. This argument is used for offsetting the port numbers so that they do not collide when running on the same machine. For deployment on multiple machines, use the `-n` argument instead to set different hostnames.
 
 ## Start the regions
@@ -94,7 +93,7 @@ neon pg start r2 --regions r1,r2 --branch-name r2 --port 55434
 
 # Start the transaction servers
 ```bash
-target/debug/xactserver --connect-pg 127.0.0.1:55433 --node-id 0 --nodes 127.0.0.1:23000,127.0.0.1:23001
+target/debug/xactserver --connect-pg 127.0.0.1:55433 --listen-pg 127.0.0.1:10000 --node-id 0 --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
 ```bash
 target/debug/xactserver --connect-pg 127.0.0.1:55434 --listen-pg 127.0.0.1:10001 --node-id 1 --nodes 127.0.0.1:23000,127.0.0.1:23001
