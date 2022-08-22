@@ -1,7 +1,4 @@
-This guide shows how to run the transaction server with multi-region neon using an example with 2 regions set up on the same local machine.
-# Start multi-region neon
-
-## Set up the environment
+# Set up the environment
 Clone the [neon (formerly known as "zenith") repo](https://github.com/poojanilangekar/zenith), checkout the `remotexact` branch, then build it with `make`.
 
 For convenience, create an alias to the `target/debug/neon_local` binary:
@@ -18,6 +15,11 @@ alias neon=$NEON_PATH/target/debug/neon_local
 
 Run `source env` to export the environment variable and create the convenient alias.
 
+# Single-region neon
+
+
+
+# Multi-region neon
 
 ## Bootstrap the database
 ### Set up the bootstrapping database
@@ -79,7 +81,7 @@ As can be seen in this log, in addition to cloning the database, this tool also 
 
 **NOTE**: If you have more than 2 regions, use different number for the `-o` argument of the `clone-neon` script. This argument is used for offsetting the port numbers so that they do not collide when running on the same machine. For deployment on multiple machines, use the `-n` argument instead to set different hostnames.
 
-## Start the regions
+## Start multi-region neon
 Change to `r1` directory and start neon with multi-region mode there. The following commands eventually start a postgres instance on the r1 timeline in multi-region mode
 ```bash
 neon start
@@ -91,7 +93,7 @@ neon start
 neon pg start r2 --regions r1,r2 --branch-name r2 --port 55434
 ```
 
-# Start the transaction servers
+## Start the transaction servers
 ```bash
 target/debug/xactserver --connect-pg 127.0.0.1:55433 --listen-pg 127.0.0.1:10000 --node-id 0 --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
