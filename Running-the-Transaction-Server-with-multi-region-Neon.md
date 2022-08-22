@@ -1,19 +1,19 @@
-This guide shows how to run the transaction server with multi-region Neon using an example with 2 regions set up on the same local machine.
-# Start multi-region Neon
+This guide shows how to run the transaction server with multi-region neon using an example with 2 regions set up on the same local machine.
+# Start multi-region neon
 
 ## Set up the environment
-Clone the [Neon (formerly known as "zenith") database repo](https://github.com/poojanilangekar/zenith), checkout the `remotexact` branch, then build it with `make`.
+Clone the [neon (formerly known as "zenith") repo](https://github.com/poojanilangekar/zenith), checkout the `remotexact` branch, then build it with `make`.
 
 For convenience, create an alias to the `target/debug/neon_local` binary:
 ```
 alias neon=<path to neon>/target/debug/neon_local
 ```
 
-Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` to the absolute path to the root of the Neon repo.
+Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` to the absolute path to the root of the neon repo.
 ```bash
-NEON_PATH=<path-to-neon>
-export POSTGRES_DISTRIB_DIR=$NEON_PATH/tmp_install
-alias neon=$NEON_PATH/target/debug/neon_local
+neon_PATH=<path-to-neon>
+export POSTGRES_DISTRIB_DIR=$neon_PATH/tmp_install
+alias neon=$neon_PATH/target/debug/neon_local
 ```
 
 Run `source env` to export the environment variable and create the convenient alias.
@@ -22,7 +22,7 @@ Run `source env` to export the environment variable and create the convenient al
 ## Bootstrap the database
 ### Set up the bootstrapping database
 
-Create a directory called `r1` and change to it, then initialize a database and start Neon:
+Create a directory called `r1` and change to it, then initialize a database and start neon:
 ```bash
 neon init
 neon start
@@ -56,7 +56,7 @@ neon timeline branch --branch-name r1
 neon timeline branch --branch-name r2
 ```
 
-Stop all Neon processes
+Stop all neon processes
 ```
 neon stop
 ```
@@ -75,12 +75,12 @@ $ python3 clone-neon.py r1 r2
 08-21 19:58:25  INFO - Updated 'config/safekeepers.pg_port':    5454 => 5455
 08-21 19:58:25  INFO - Renamed 'safekeepers/sk1' to 'safekeepers/sk2'
 ```
-As can be seen in this log, in addition to cloning the database, this tool also changes the port numbers in the config so that the 2 copies of Neon do not collide with each other when running on the same machine.
+As can be seen in this log, in addition to cloning the database, this tool also changes the port numbers in the config so that the 2 copies of neon do not collide with each other when running on the same machine.
 
 **NOTE**: If you have more than 2 regions, use different number for the `-o` argument of the `clone-neon` script. This argument is used for offsetting the port numbers so that they do not collide when running on the same machine. For deployment on multiple machines, use the `-n` argument instead to set different hostnames.
 
 ## Start the regions
-Change to `r1` directory and start Neon with multi-region mode there. The following commands eventually start a postgres instance on the r1 timeline in multi-region mode
+Change to `r1` directory and start neon with multi-region mode there. The following commands eventually start a postgres instance on the r1 timeline in multi-region mode
 ```bash
 neon start
 neon pg start r1 --regions r1,r2 --branch-name r1 --port 55433
