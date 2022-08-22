@@ -1,11 +1,65 @@
-# Set up the environment
-Clone the [neon (formerly known as "zenith") repo](https://github.com/poojanilangekar/zenith), checkout the `remotexact` branch, then build it with `make`.
+The following instructions require [neon (formerly known as "zenith")](https://github.com/poojanilangekar/zenith) with `remotexact` branch checked out.
 
-For convenience, create an alias to the `target/debug/neon_local` binary:
-```
-alias neon=<path to neon>/target/debug/neon_local
+# Single-region neon
+## Start the transaction server
+Use `RUST_LOG` to set the log level. Use `debug` level here to show the read/write set.
+```bash
+$ RUST_LOG=debug target/debug/xactserver
 ```
 
+## Start neon
+In the root of neon repo, initialize and run neon:
+```bash
+$ target/debug/neon_local init
+$ target/debug/neon_local start
+$ target/debug/neon_local pg start main
+```
+
+## Example queries
+Connect to postgres with `psql`:
+```bash
+$ tmp_install/bin/psql -h127.0.0.1 -p55432 -U cloud_admin postgres
+```
+
+**NOTE**: Currently, it is required that the transaction server is running when you start `psql`, so if the transaction server stops while `psql` is still running, exit `psql`, restart the transaction server, then enter `psql` again.
+
+While running the following queries, observe the log output of the transaction server to see the read/write sets extracted from the transactions. The read/write sets are also printed in the log of postgres located in `<root-of-neon-repo>/.neon/pgdatadirs/tenants/<tenant-id>/main`.
+
+Create a table and insert some values
+```sql
+create table tbl(a int primary key, b int);
+insert into tbl values (1, 10);
+insert into tbl values (2, 20);
+insert into tbl values (3, 30);
+```
+
+Do a table scan
+```sql
+begin transaction isolation level serializable;
+select * from tbl;
+commit;
+```
+
+Do an index scan
+```sql
+begin transaction isolation level serializable;
+select * from tbl where a = 1;
+commit;
+```
+
+Do the above queries in the same transaction:
+```sql
+begin transaction isolation level serializable;
+select * from tbl;
+select * from tbl where a = 1;
+commit;
+```
+
+**NOTE**: We need to set the isolation level to `serializable` because we embed the read/write set collection code inside the SSI predicate lock functions, which are only activated at `serializable` level.
+
+# Multi-region neon
+
+## Set up the environment
 Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` to the absolute path to the root of the neon repo.
 ```bash
 NEON_PATH=<path-to-neon>
@@ -15,24 +69,19 @@ alias neon=$NEON_PATH/target/debug/neon_local
 
 Run `source env` to export the environment variable and create the convenient alias.
 
-# Single-region neon
-TODO
-
-
-# Multi-region neon
 
 ## Bootstrap the database
 ### Set up the bootstrapping database
 
 Create a directory called `r1` and change to it, then initialize a database and start neon:
 ```bash
-neon init
-neon start
+$ neon init
+$ neon start
 ```
 
 Start a postgres instance on the `main` branch
 ```bash
-neon pg start main
+$ neon pg start main
 ```
 
 Connect to the newly created postgres instance and set up the tables. This is the only time you can issue any DDL statements. Ignore the warning about failure to connect to the transaction server.
@@ -54,13 +103,13 @@ update pg_class set relregion = 2 where relname = 't2';
 ### Clone the bootstrapping database
 Create a new timeline for each region
 ```bash
-neon timeline branch --branch-name r1
-neon timeline branch --branch-name r2
+$ neon timeline branch --branch-name r1
+$ neon timeline branch --branch-name r2
 ```
 
 Stop all neon processes
 ```
-neon stop
+$ neon stop
 ```
 
 Create a new directory called `r2` then run the `clone-neon` script in this repo to create another copy of the database for other regions (you may need to install the python package toml to run the script):
@@ -84,19 +133,21 @@ As can be seen in this log, in addition to cloning the database, this tool also 
 ## Start multi-region neon
 Change to `r1` directory and start neon with multi-region mode there. The following commands eventually start a postgres instance on the r1 timeline in multi-region mode
 ```bash
-neon start
-neon pg start r1 --regions r1,r2 --branch-name r1 --port 55433
+$ neon start
+$ neon pg start r1 --regions r1,r2 --branch-name r1 --port 55433
 ```
 Change to `r2` and do the same thing, with the arguments switched to `r2`
 ```bash
-neon start
-neon pg start r2 --regions r1,r2 --branch-name r2 --port 55434
+$ neon start
+$ neon pg start r2 --regions r1,r2 --branch-name r2 --port 55434
 ```
 
 ## Start the transaction servers
+In the transaction server repo
+
 ```bash
-target/debug/xactserver --connect-pg 127.0.0.1:55433 --listen-pg 127.0.0.1:10000 --node-id 0 --nodes 127.0.0.1:23000,127.0.0.1:23001
+$ target/debug/xactserver --connect-pg 127.0.0.1:55433 --listen-pg 127.0.0.1:10000 --node-id 0 --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
 ```bash
-target/debug/xactserver --connect-pg 127.0.0.1:55434 --listen-pg 127.0.0.1:10001 --node-id 1 --nodes 127.0.0.1:23000,127.0.0.1:23001
+$ target/debug/xactserver --connect-pg 127.0.0.1:55434 --listen-pg 127.0.0.1:10001 --node-id 1 --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
