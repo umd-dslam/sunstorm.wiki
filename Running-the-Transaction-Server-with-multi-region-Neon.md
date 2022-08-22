@@ -11,9 +11,9 @@ alias neon=<path to neon>/target/debug/neon_local
 
 Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` to the absolute path to the root of the neon repo.
 ```bash
-neon_PATH=<path-to-neon>
-export POSTGRES_DISTRIB_DIR=$neon_PATH/tmp_install
-alias neon=$neon_PATH/target/debug/neon_local
+NEON_PATH=<path-to-neon>
+export POSTGRES_DISTRIB_DIR=$NEON_PATH/tmp_install
+alias neon=$NEON_PATH/target/debug/neon_local
 ```
 
 Run `source env` to export the environment variable and create the convenient alias.
