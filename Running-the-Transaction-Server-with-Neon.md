@@ -60,7 +60,7 @@ commit;
 # Multi-region neon
 
 ## Set up the environment
-Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` to the absolute path to the root of the neon repo.
+Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` with the absolute path to the root of the neon repo.
 ```bash
 NEON_PATH=<path-to-neon>
 export POSTGRES_DISTRIB_DIR=$NEON_PATH/tmp_install
