@@ -134,12 +134,12 @@ As can be seen in this log, in addition to cloning the database, this tool also 
 Change to `r1` directory and start neon with multi-region mode there. The following commands eventually start a postgres instance on the r1 timeline in multi-region mode
 ```bash
 $ neon start
-$ neon pg start r1 --regions r1,r2 --branch-name r1 --port 55433
+$ neon pg start r1 --regions main,r1,r2 --branch-name r1 --port 55433
 ```
 Change to `r2` and do the same thing, with the arguments switched to `r2`
 ```bash
 $ neon start
-$ neon pg start r2 --regions r1,r2 --branch-name r2 --port 55434
+$ neon pg start r2 --regions main,r1,r2 --branch-name r2 --port 55434
 ```
 
 ## Start the transaction servers
