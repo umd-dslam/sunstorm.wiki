@@ -18,7 +18,7 @@ $ target/debug/neon_local pg start main
 ## Example queries
 Connect to postgres with `psql`:
 ```bash
-$ tmp_install/bin/psql -h127.0.0.1 -p55432 -U cloud_admin postgres
+$ pg_install/v14/bin/psql -h127.0.0.1 -p55432 -U cloud_admin postgres
 ```
 
 **NOTE**: Currently, it is required that the transaction server is running when you start `psql`, so if the transaction server stops while `psql` is still running, exit `psql`, restart the transaction server, then enter `psql` again.
@@ -63,7 +63,7 @@ commit;
 Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` with the absolute path to the root of the neon repo.
 ```bash
 NEON_PATH=<path-to-neon>
-export POSTGRES_DISTRIB_DIR=$NEON_PATH/tmp_install
+export POSTGRES_DISTRIB_DIR=$NEON_PATH/pg_install/v14
 alias neon=$NEON_PATH/target/debug/neon_local
 ```
 
