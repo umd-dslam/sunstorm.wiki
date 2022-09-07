@@ -148,8 +148,8 @@ $ neon pg start r2
 In the transaction server repo
 
 ```bash
-$ target/debug/xactserver --connect-pg 127.0.0.1:55433 --listen-pg 127.0.0.1:10000 --node-id 0 --nodes 127.0.0.1:23000,127.0.0.1:23001
+$ target/debug/xactserver --connect-pg 127.0.0.1:55433 --listen-pg 127.0.0.1:10000 --node-id 1 --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
 ```bash
-$ target/debug/xactserver --connect-pg 127.0.0.1:55434 --listen-pg 127.0.0.1:10001 --node-id 1 --nodes 127.0.0.1:23000,127.0.0.1:23001
+$ target/debug/xactserver --connect-pg 127.0.0.1:55434 --listen-pg 127.0.0.1:10001 --node-id 2 --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
