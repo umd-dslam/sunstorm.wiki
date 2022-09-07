@@ -4,21 +4,21 @@ The following instructions require [neon (formerly known as "zenith")](https://g
 ## Start the transaction server
 Use `RUST_LOG` to set the log level. Use `debug` level here to show the read/write set.
 ```bash
-$ RUST_LOG=debug target/debug/xactserver
+RUST_LOG=debug target/debug/xactserver
 ```
 
 ## Start neon
 In the root of neon repo, initialize and run neon:
 ```bash
-$ target/debug/neon_local init
-$ target/debug/neon_local start
-$ target/debug/neon_local pg start main
+target/debug/neon_local init
+target/debug/neon_local start
+target/debug/neon_local pg start main
 ```
 
 ## Example queries
 Connect to postgres with `psql`:
 ```bash
-$ pg_install/v14/bin/psql -h127.0.0.1 -p55432 -U cloud_admin postgres
+pg_install/v14/bin/psql -h127.0.0.1 -p55432 -U cloud_admin postgres
 ```
 
 **NOTE**: Currently, it is required that the transaction server is running when you start `psql`, so if the transaction server stops while `psql` is still running, exit `psql`, restart the transaction server, then enter `psql` again.
@@ -75,13 +75,13 @@ Run `source env` to export the environment variable and create the convenient al
 
 Create a directory called `r1` and change to it, then initialize a database and start neon:
 ```bash
-$ neon init
-$ neon start
+neon init
+neon start
 ```
 
 Start a postgres instance on the `main` branch
 ```bash
-$ neon pg start main
+neon pg start main
 ```
 
 Connect to the newly created postgres instance and set up the tables. This is the only time you can issue any DDL statements. Ignore the warning about failure to connect to the transaction server.
@@ -103,13 +103,13 @@ update pg_class set relregion = 2 where relname = 't2';
 ### Clone the bootstrapping database
 Create a new timeline for each region
 ```bash
-$ neon timeline branch --branch-name r1
-$ neon timeline branch --branch-name r2
+neon timeline branch --branch-name r1
+neon timeline branch --branch-name r2
 ```
 
 Stop all neon processes
 ```
-$ neon stop
+neon stop
 ```
 
 Create a new directory called `r2` then run the `clone-neon` script in this repo to create another copy of the database for other regions (you may need to install the python package toml to run the script):
@@ -133,23 +133,31 @@ As can be seen in this log, in addition to cloning the database, this tool also 
 ## Start multi-region neon
 Change to `r1` directory and start neon with multi-region mode there. The following commands eventually start a postgres instance on the r1 timeline in multi-region mode
 ```bash
-$ neon start
-$ neon pg create r1 --regions main,r1,r2 --branch-name r1 --port 55433
-$ neon pg start r1
+neon start
+neon pg create r1 --regions main,r1,r2 --branch-name r1 --port 55433
+neon pg start r1
 ```
 Change to `r2` and do the same thing, with the arguments switched to `r2`
 ```bash
-$ neon start
-$ neon pg create r2 --regions main,r1,r2 --branch-name r2 --port 55434
-$ neon pg start r2
+neon start
+neon pg create r2 --regions main,r1,r2 --branch-name r2 --port 55434
+neon pg start r2
 ```
 
 ## Start the transaction servers
 In the transaction server repo
 
 ```bash
-$ target/debug/xactserver --connect-pg 127.0.0.1:55433 --listen-pg 127.0.0.1:10000 --node-id 1 --nodes 127.0.0.1:23000,127.0.0.1:23001
+RUST_LOG=debug target/debug/xactserver \
+  --connect-pg 127.0.0.1:55433 \
+  --listen-pg 127.0.0.1:10000 \
+  --node-id 1 \
+  --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
 ```bash
-$ target/debug/xactserver --connect-pg 127.0.0.1:55434 --listen-pg 127.0.0.1:10001 --node-id 2 --nodes 127.0.0.1:23000,127.0.0.1:23001
+RUST_LOG=debug target/debug/xactserver \
+  --connect-pg 127.0.0.1:55434 \
+  --listen-pg 127.0.0.1:10001 \
+  --node-id 2 \
+  --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
