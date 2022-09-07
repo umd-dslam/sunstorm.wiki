@@ -88,6 +88,7 @@ Connect to the newly created postgres instance and set up the tables. This is th
 
 For example, here we're creating tables `t1` and `t2`:
 ```sql
+create extension remotexact;
 create table t1(k int);
 create table t2(k int);
 ```
