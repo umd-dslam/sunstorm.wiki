@@ -86,17 +86,18 @@ neon pg start main
 
 Connect to the newly created postgres instance and set up the tables. This is the only time you can issue any DDL statements. Ignore the warning about failure to connect to the transaction server.
 
-For example, here we're creating tables `t1` and `t2`:
+For example, here we're creating table `measurement` partitioned by the `logdate` column with 2 partitions `measurement_2021` and `measurement_2022`:
 ```sql
 create extension remotexact;
-create table t1(k int);
-create table t2(k int);
+create table measurement (logdate date not null, value int) partition by range (logdate);
+create table measurement_y2021 partition of measurement for values from ('2021-01-01') to ('2021-12-31');
+create table measurement_y2022 partition of measurement for values from ('2022-01-01') to ('2022-12-31');
 ```
 
-Set the region of `t1` to region 1 and region `t2` to region 2.
+Assign 2 different regions for the 2 partitions.
 ```sql
-update pg_class set relregion = 1 where relname = 't1';
-update pg_class set relregion = 2 where relname = 't2';
+update pg_class set relregion = 1 where relname = 'measurement_y2021';
+update pg_class set relregion = 2 where relname = 'measurement_y2022';
 ```
 
 **NOTE**: Region ids are numbered starting from 1. The region id 0 is reserved for the "global region".
