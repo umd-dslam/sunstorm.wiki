@@ -163,3 +163,7 @@ RUST_LOG=debug target/debug/xactserver \
   --node-id 2 \
   --nodes 127.0.0.1:23000,127.0.0.1:23001
 ```
+## Example multi-region transactions
+```sql
+insert into measurement values (date '2021-05-05', 10), (date '2022-05-05', 20);
+```
