@@ -89,11 +89,13 @@ Connect to the newly created postgres instance and set up the tables. This is th
 For example, here we're creating table `measurement` partitioned by the `logdate` column with 2 partitions `measurement_2021` and `measurement_2022`, then assign 2 different regions for the 2 partitions:
 ```sql
 create extension remotexact;
-create table measurement (logdate date not null, value int) partition by range (logdate);
+create table measurement (logdate date primary key, value int) partition by range (logdate);
 create table measurement_y2021 partition of measurement for values from ('2021-01-01') to ('2021-12-31');
 create table measurement_y2022 partition of measurement for values from ('2022-01-01') to ('2022-12-31');
 update pg_class set relregion = 1 where relname = 'measurement_y2021';
+update pg_class set relregion = 1 where relname = 'measurement_y2021_pkey';
 update pg_class set relregion = 2 where relname = 'measurement_y2022';
+update pg_class set relregion = 2 where relname = 'measurement_y2022_pkey';
 ```
 
 **NOTE**: Region ids are numbered starting from 1. The region id 0 is reserved for the "global region".
@@ -161,5 +163,34 @@ RUST_LOG=debug target/debug/xactserver \
 ```
 ## Example multi-region transactions
 ```sql
-insert into measurement values (date '2021-05-05', 10), (date '2022-05-05', 20);
+INSERT INTO measurement VALUES
+(date '2021-01-01', 10),
+(date '2021-02-10', 20),
+(date '2021-03-03', 30),
+(date '2022-01-05', 40),
+(date '2022-02-15', 50),
+(date '2022-03-06', 60);
+```
+
+```sql
+UPDATE measurement SET value = 100 WHERE EXTRACT(MONTH FROM logdate) = 2;
+```
+
+```sql
+DELETE FROM measurement WHERE value = 100;
+```
+
+```
+BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+
+SELECT * FROM 
+    measurement
+WHERE
+    DATE '2021-02-01' <= logdate AND logdate <= DATE '2022-04-01';
+
+INSERT INTO measurement VALUES
+(date '2021-04-01', 70),
+(date '2022-04-09', 80);
+
+COMMIT;
 ```
