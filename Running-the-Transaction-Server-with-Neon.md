@@ -27,32 +27,32 @@ While running the following queries, observe the log output of the transaction s
 
 Create a table and insert some values
 ```sql
-create table tbl(a int primary key, b int);
-insert into tbl values (1, 10);
-insert into tbl values (2, 20);
-insert into tbl values (3, 30);
+CREATE TABLE tbl(a INT PRIMARY KEY, b INT);
+INSERT INTO tbl VALUES (1, 10);
+INSERT INTO tbl VALUES (2, 20);
+INSERT INTO tbl VALUES (3, 30);
 ```
 
 Do a table scan
 ```sql
-begin transaction isolation level serializable;
-select * from tbl;
-commit;
+BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+SELECT * FROM tbl;
+COMMIT;
 ```
 
 Do an index scan
 ```sql
-begin transaction isolation level serializable;
-select * from tbl where a = 1;
-commit;
+BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+SELECT * FROM tbl WHERE a = 1;
+COMMIT;
 ```
 
 Do the above queries in the same transaction:
 ```sql
-begin transaction isolation level serializable;
-select * from tbl;
-select * from tbl where a = 1;
-commit;
+BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+SELECT * FROM tbl;
+SELECT * FROM tbl WHERE a = 1;
+COMMIT;
 ```
 
 **NOTE**: We need to set the isolation level to `serializable` because we embed the read/write set collection code inside the SSI predicate lock functions, which are only activated at `serializable` level.
@@ -88,14 +88,14 @@ Connect to the newly created postgres instance and set up the tables. This is th
 
 For example, here we're creating table `measurement` partitioned by the `logdate` column with 2 partitions `measurement_2021` and `measurement_2022`, then assign 2 different regions for the 2 partitions:
 ```sql
-create extension remotexact;
-create table measurement (logdate date primary key, value int) partition by range (logdate);
-create table measurement_y2021 partition of measurement for values from ('2021-01-01') to ('2021-12-31');
-create table measurement_y2022 partition of measurement for values from ('2022-01-01') to ('2022-12-31');
-update pg_class set relregion = 1 where relname = 'measurement_y2021';
-update pg_class set relregion = 1 where relname = 'measurement_y2021_pkey';
-update pg_class set relregion = 2 where relname = 'measurement_y2022';
-update pg_class set relregion = 2 where relname = 'measurement_y2022_pkey';
+CREATE EXTENSION remotexact;
+CREATE TABLE measurement (logdate DATE PRIMARY KEY, value INT) PARTITION BY RANGE (logdate);
+CREATE TABLE measurement_y2021 PARTITION OF measurement FOR VALUES FROM ('2021-01-01') TO ('2021-12-31');
+CREATE TABLE measurement_y2022 PARTITION OF measurement FOR VALUES FROM ('2022-01-01') TO ('2022-12-31');
+UPDATE pg_class SET relregion = 1 WHERE relname = 'measurement_y2021';
+UPDATE pg_class SET relregion = 1 WHERE relname = 'measurement_y2021_pkey';
+UPDATE pg_class SET relregion = 2 WHERE relname = 'measurement_y2022';
+UPDATE pg_class SET relregion = 2 WHERE relname = 'measurement_y2022_pkey';
 ```
 
 **NOTE**: Region ids are numbered starting from 1. The region id 0 is reserved for the "global region".
@@ -189,8 +189,8 @@ WHERE
     DATE '2021-02-01' <= logdate AND logdate <= DATE '2022-04-01';
 
 INSERT INTO measurement VALUES
-(date '2021-04-01', 70),
-(date '2022-04-09', 80);
+(DATE '2021-04-01', 70),
+(DATE '2022-04-09', 80);
 
 COMMIT;
 ```
