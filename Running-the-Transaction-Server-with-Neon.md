@@ -180,7 +180,7 @@ UPDATE measurement SET value = 100 WHERE EXTRACT(MONTH FROM logdate) = 2;
 DELETE FROM measurement WHERE value = 100;
 ```
 
-```
+```sql
 BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
 SELECT * FROM 
