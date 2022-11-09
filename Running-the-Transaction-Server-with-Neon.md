@@ -103,8 +103,8 @@ UPDATE pg_class SET relregion = 2 WHERE relname = 'measurement_y2022_pkey';
 ### Clone the bootstrapping database
 Create a new timeline for each region
 ```bash
-neon timeline branch --branch-name r1
-neon timeline branch --branch-name r2
+neon timeline branch --branch-name r1 --region-id 1
+neon timeline branch --branch-name r2 --region-id 2
 ```
 
 Stop all neon processes
@@ -130,17 +130,19 @@ As can be seen in this log, in addition to cloning the database, this tool also 
 
 **NOTE**: If you have more than 2 regions, use different number for the `-o` argument of the `clone-neon` script. This argument is used for offsetting the port numbers so that they do not collide when running on the same machine. For deployment on multiple machines, use the `-n` argument instead to set different hostnames.
 
+**NOTE** Currently, this setup only works when both instances are hosted on the same machine. This is because instances share the etcd to discover the safekeeper. To use the current setup on two independent machines, the neon_local script needs to be configured to share the same etcd instance. 
+
 ## Start multi-region neon
 Change to `r1` directory and start neon with multi-region mode there. The following commands eventually start a postgres instance on the r1 timeline in multi-region mode
 ```bash
 neon start
-neon pg create r1 --regions main,r1,r2 --branch-name r1 --port 55433
+neon pg create r1 --branch-name r1 --port 55433
 neon pg start r1
 ```
 Change to `r2` and do the same thing, with the arguments switched to `r2`
 ```bash
 neon start
-neon pg create r2 --regions main,r1,r2 --branch-name r2 --port 55434
+neon pg create r2 --branch-name r2 --port 55434
 neon pg start r2
 ```
 
