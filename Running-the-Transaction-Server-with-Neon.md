@@ -1,4 +1,4 @@
-The following instructions require [neon (formerly known as "zenith")](https://github.com/poojanilangekar/zenith) with `remotexact` branch checked out.
+The following instructions require [neon (formerly known as "zenith")](https://github.com/DSLAM-UMD/neon) with `remotexact` branch checked out.
 
 # Single-region neon
 ## Start the transaction server
