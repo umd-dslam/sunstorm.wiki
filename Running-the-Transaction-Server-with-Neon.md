@@ -90,7 +90,7 @@ For example, here we're creating table `measurement` partitioned by the `logdate
 ```sql
 CREATE EXTENSION remotexact;
 CREATE TABLE measurement (logdate DATE PRIMARY KEY, value INT) PARTITION BY RANGE (logdate);
-CREATE TABLE measurement_y2021 PARTITION OF measurement FOR VALUES FROM ('2021-01-01') TO ('2021-12-31');
+CREATE TABLE measurement_y2021 PARTITION OF measurement FOR VALUES FROM ('2021-01-01') TO ('2022-01-01');
 CREATE TABLE measurement_y2022 PARTITION OF measurement FOR VALUES FROM ('2022-01-01') TO ('2022-12-31');
 UPDATE pg_class SET relregion = 1 WHERE relname = 'measurement_y2021';
 UPDATE pg_class SET relregion = 1 WHERE relname = 'measurement_y2021_pkey';
