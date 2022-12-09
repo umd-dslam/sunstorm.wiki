@@ -151,14 +151,14 @@ In the transaction server repo
 
 ```bash
 RUST_LOG=debug target/debug/xactserver \
-  --connect-pg postgresql://localhost:55433 \
+  --connect-pg postgresql://cloud_admin@localhost:55433/postgres \
   --listen-pg 127.0.0.1:10000 \
   --node-id 1 \
   --nodes http://localhost:23000,http://localhost:23001
 ```
 ```bash
 RUST_LOG=debug target/debug/xactserver \
-  --connect-pg postgresql://localhost:55434 \
+  --connect-pg postgresql://cloud_admin@localhost:55434/postgres \
   --listen-pg 127.0.0.1:10001 \
   --node-id 2 \
   --nodes http://localhost:23000,http://localhost:23001
