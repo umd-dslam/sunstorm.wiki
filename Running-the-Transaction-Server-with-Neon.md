@@ -12,6 +12,7 @@ In the root of neon repo, initialize and run neon:
 ```bash
 target/debug/neon_local init
 target/debug/neon_local start
+target/debug/neon_local tenant create --set-default
 target/debug/neon_local pg start main
 ```
 
@@ -77,6 +78,7 @@ Create a directory called `r1` and change to it, then initialize a database and 
 ```bash
 neon init
 neon start
+neon tenant create --set-default
 ```
 
 Start a postgres instance on the `main` branch
