@@ -1,6 +1,34 @@
 The following instructions require [neon](https://github.com/DSLAM-UMD/neon) with `remotexact` branch checked out. We are going to create a 2-region deployment of neon (there is also an additional "global region" so there are 3 regions in total).
 
-## Set up the environment
+# Set up multi-region neon
+You can now use the `neonctl` to easily start a local multi-region neon cluster or follow the instructions in the "Set up manually" section to do it manually.
+
+## Set up with the `neonctl` tool
+The tool is located in the `tools` directory. Before running the tool, you need to set the environment variable `NEON_DIR` to the source directory of neon.
+```bash
+export NEON_DIR=~/src/neon
+```
+
+After that, you can create a neon cluster of 3 regions (plus the global region) with.
+```bash
+python3 tools/neonctl.py create ~/neon_data -r 3
+```
+
+Start the cluster.
+```bash
+python3 tools/neonctl.py start ~/neon_data
+```
+Stop the cluster.
+```bash
+python3 tools/neonctl.py stop ~/neon_data
+```
+Destroy the cluster
+```bash
+python3 tools/neonctl.py destroy ~/neon_data
+```
+
+
+## Set up manually
 Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` with the absolute path to the root of the neon repo.
 ```bash
 NEON_PATH=<path-to-neon>
@@ -10,7 +38,6 @@ alias neon=$NEON_PATH/target/debug/neon_local
 
 Run `source env` to export the environment variable and create the convenient alias.
 
-## Bootstrap the database
 ### Set up the bootstrapping database
 
 Create a directory called `r0` and change to it, then initialize a database and start neon:
@@ -71,7 +98,7 @@ As can be seen in this log, in addition to cloning the database, this tool also 
 
 **NOTE**: If you have more than 2 regions, use different number for the `-o` argument of the `neonclone` script. This argument is used for offsetting the port numbers so that they do not collide when running on the same machine. For deployment on multiple machines, use the `-n` argument instead to set different hostnames.
 
-## Start multi-region neon
+### Start multi-region neon
 Change to `r0` and start the global region:
 ```bash
 neon start
@@ -91,7 +118,7 @@ neon endpoint start r2
 ```
 
 
-## Start the transaction servers
+# Start the transaction servers
 In the transaction server repo
 ```bash
 RUST_LOG=debug target/debug/xactserver \
@@ -117,7 +144,7 @@ RUST_LOG=debug target/debug/xactserver \
   --nodes http://localhost:23000,http://localhost:23001,http://localhost:23002 \
   --listen-http 127.0.0.1:8082
 ```
-## Example multi-region transactions
+# Example multi-region transactions
 Connect to the global region to run DDL statements
 ```bash
 psql -p55432 -h localhost -U cloud_admin postgres
