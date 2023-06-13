@@ -1,64 +1,4 @@
-The following instructions require [neon (formerly known as "zenith")](https://github.com/DSLAM-UMD/neon) with `remotexact` branch checked out.
-
-# Single-region neon
-## Start the transaction server
-Use `RUST_LOG` to set the log level. Use `debug` level here to show the read/write set.
-```bash
-RUST_LOG=debug target/debug/xactserver
-```
-
-## Start neon
-In the root of neon repo, initialize and run neon:
-```bash
-target/debug/neon_local init
-target/debug/neon_local start
-target/debug/neon_local tenant create --set-default
-target/debug/neon_local pg start main
-```
-
-## Example queries
-Connect to postgres with `psql`:
-```bash
-pg_install/v14/bin/psql -h127.0.0.1 -p55432 -U cloud_admin postgres
-```
-
-**NOTE**: Currently, it is required that the transaction server is running when you start `psql`, so if the transaction server stops while `psql` is still running, exit `psql`, restart the transaction server, then enter `psql` again.
-
-While running the following queries, observe the log output of the transaction server to see the read/write sets extracted from the transactions. The read/write sets are also printed in the log of postgres located in `<root-of-neon-repo>/.neon/pgdatadirs/tenants/<tenant-id>/main`.
-
-Create a table and insert some values
-```sql
-CREATE TABLE tbl(a INT PRIMARY KEY, b INT);
-INSERT INTO tbl VALUES (1, 10);
-INSERT INTO tbl VALUES (2, 20);
-INSERT INTO tbl VALUES (3, 30);
-```
-
-Do a table scan
-```sql
-BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
-SELECT * FROM tbl;
-COMMIT;
-```
-
-Do an index scan
-```sql
-BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
-SELECT * FROM tbl WHERE a = 1;
-COMMIT;
-```
-
-Do the above queries in the same transaction:
-```sql
-BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
-SELECT * FROM tbl;
-SELECT * FROM tbl WHERE a = 1;
-COMMIT;
-```
-
-**NOTE**: We need to set the isolation level to `serializable` because we embed the read/write set collection code inside the SSI predicate lock functions, which are only activated at `serializable` level.
-
-# Multi-region neon
+The following instructions require [neon](https://github.com/DSLAM-UMD/neon) with `remotexact` branch checked out. We are going to create a 2-region deployment of neon (there is also an additional "global region" so there are 3 regions in total).
 
 ## Set up the environment
 Create an empty directory somewhere to store the databases. Create a bash script called `env` with the following content. Remember to replace `<path-to-neon>` with the absolute path to the root of the neon repo.
@@ -70,37 +10,20 @@ alias neon=$NEON_PATH/target/debug/neon_local
 
 Run `source env` to export the environment variable and create the convenient alias.
 
-
 ## Bootstrap the database
 ### Set up the bootstrapping database
 
-Create a directory called `r1` and change to it, then initialize a database and start neon:
+Create a directory called `r0` and change to it, then initialize a database and start neon:
 ```bash
-neon init
+neon init --pg-version 14
 neon start
-neon tenant create --set-default
+neon tenant create --set-default --pg-version 14
 ```
 
-Start a postgres instance on the `main` branch
+Start a postgres instance on the `r0` branch
 ```bash
-neon pg start main
+neon endpoint start r0 --pg-version 14
 ```
-
-Connect to the newly created postgres instance and set up the tables. This is the only time you can issue any DDL statements. Ignore the warning about failure to connect to the transaction server.
-
-For example, here we're creating table `measurement` partitioned by the `logdate` column with 2 partitions `measurement_2021` and `measurement_2022`, then assign 2 different regions for the 2 partitions:
-```sql
-CREATE EXTENSION remotexact;
-CREATE TABLE measurement (logdate DATE PRIMARY KEY, value INT) PARTITION BY RANGE (logdate);
-CREATE TABLE measurement_y2021 PARTITION OF measurement FOR VALUES FROM ('2021-01-01') TO ('2022-01-01');
-CREATE TABLE measurement_y2022 PARTITION OF measurement FOR VALUES FROM ('2022-01-01') TO ('2023-01-01');
-UPDATE pg_class SET relregion = 1 WHERE relname = 'measurement_y2021';
-UPDATE pg_class SET relregion = 1 WHERE relname = 'measurement_y2021_pkey';
-UPDATE pg_class SET relregion = 2 WHERE relname = 'measurement_y2022';
-UPDATE pg_class SET relregion = 2 WHERE relname = 'measurement_y2022_pkey';
-```
-
-**NOTE**: Region ids are numbered starting from 1. The region id 0 is reserved for the "global region".
 
 ### Clone the bootstrapping database
 Create a new timeline for each region
@@ -114,58 +37,107 @@ Stop all neon processes
 neon stop
 ```
 
-Create a new directory called `r2` then run the `clone-neon` script in this repo to create another copy of the database for other regions (you may need to install the python package toml to run the script):
+Create two new directories called `r1` and `r2` then run the `clone-neon` script in this repo to create another copy of the database for other regions (you may need to install the python package toml to run the script):
 ```bash
-$ python3 clone-neon.py r1 r2
-08-21 19:58:24  INFO - Found '.neon' in 'n1/'
-08-21 19:58:25  INFO - Cloned '.neon' to 'n2/'
-08-21 19:58:25  INFO - Updated 'pageserver.toml/listen_http_addr':      127.0.0.1:9898 => 127.0.0.1:9899
-08-21 19:58:25  INFO - Updated 'pageserver.toml/listen_pg_addr':        127.0.0.1:64000 => 127.0.0.1:64001
-08-21 19:58:25  INFO - Updated 'config/pageserver.listen_http_addr':    127.0.0.1:9898 => 127.0.0.1:9899
-08-21 19:58:25  INFO - Updated 'config/pageserver.listen_pg_addr':      127.0.0.1:64000 => 127.0.0.1:64001
-08-21 19:58:25  INFO - Updated 'config/xactserver.listen_pg_addr':      127.0.0.1:10000 => 127.0.0.1:10001
-08-21 19:58:25  INFO - Updated 'config/safekeepers.http_port':  7676 => 7677
-08-21 19:58:25  INFO - Updated 'config/safekeepers.pg_port':    5454 => 5455
-08-21 19:58:25  INFO - Renamed 'safekeepers/sk1' to 'safekeepers/sk2'
+$ python3 tools/neonclone.py r0 r1 -o 1
+2023-06-13 12:19:24,712  INFO - Found '.neon' in '../neon-data/r0/'
+2023-06-13 12:19:24,759  INFO - Cloned '.neon' to '../neon-data/r1/'
+2023-06-13 12:19:24,760  INFO - Updated 'pageserver.toml/listen_http_addr':     127.0.0.1:9898 => 127.0.0.1:9899
+2023-06-13 12:19:24,760  INFO - Updated 'pageserver.toml/listen_pg_addr':       127.0.0.1:64000 => 127.0.0.1:64001
+2023-06-13 12:19:24,760  INFO - Updated 'pageserver.toml/id':   1 => 2
+2023-06-13 12:19:24,761  INFO - Updated 'config/pageserver.listen_http_addr':   127.0.0.1:9898 => 127.0.0.1:9899
+2023-06-13 12:19:24,761  INFO - Updated 'config/pageserver.listen_pg_addr':     127.0.0.1:64000 => 127.0.0.1:64001
+2023-06-13 12:19:24,762  INFO - Updated 'config/xactserver.listen_pg_addr':     127.0.0.1:10000 => 127.0.0.1:10001
+2023-06-13 12:19:24,762  INFO - Updated 'config/pageserver.id': 1 => 2
+2023-06-13 12:19:24,762  INFO - Updated 'config/safekeepers.http_port': 7676 => 7677
+2023-06-13 12:19:24,762  INFO - Updated 'config/safekeepers.pg_port':   5454 => 5455
+2023-06-13 12:19:24,763  INFO - Renamed 'safekeepers/sk1' to 'safekeepers/sk2'
+$ python3 tools/neonclone.py r0 r2 -o 2
+2023-06-13 12:21:03,885  INFO - Found '.neon' in '../neon-data/r0/'
+2023-06-13 12:21:03,932  INFO - Cloned '.neon' to '../neon-data/r2/'
+2023-06-13 12:21:03,933  INFO - Updated 'pageserver.toml/listen_http_addr':     127.0.0.1:9898 => 127.0.0.1:9900
+2023-06-13 12:21:03,933  INFO - Updated 'pageserver.toml/listen_pg_addr':       127.0.0.1:64000 => 127.0.0.1:64002
+2023-06-13 12:21:03,933  INFO - Updated 'pageserver.toml/id':   1 => 3
+2023-06-13 12:21:03,934  INFO - Updated 'config/pageserver.listen_http_addr':   127.0.0.1:9898 => 127.0.0.1:9900
+2023-06-13 12:21:03,934  INFO - Updated 'config/pageserver.listen_pg_addr':     127.0.0.1:64000 => 127.0.0.1:64002
+2023-06-13 12:21:03,934  INFO - Updated 'config/xactserver.listen_pg_addr':     127.0.0.1:10000 => 127.0.0.1:10002
+2023-06-13 12:21:03,934  INFO - Updated 'config/pageserver.id': 1 => 3
+2023-06-13 12:21:03,934  INFO - Updated 'config/safekeepers.http_port': 7676 => 7678
+2023-06-13 12:21:03,934  INFO - Updated 'config/safekeepers.pg_port':   5454 => 5456
+2023-06-13 12:21:03,935  INFO - Renamed 'safekeepers/sk1' to 'safekeepers/sk3'
 ```
+
 As can be seen in this log, in addition to cloning the database, this tool also changes the port numbers in the config so that the 2 copies of neon do not collide with each other when running on the same machine.
 
-**NOTE**: If you have more than 2 regions, use different number for the `-o` argument of the `clone-neon` script. This argument is used for offsetting the port numbers so that they do not collide when running on the same machine. For deployment on multiple machines, use the `-n` argument instead to set different hostnames.
-
-**NOTE** Currently, this setup only works when both instances are hosted on the same machine. This is because instances share the etcd to discover the safekeeper. To use the current setup on two independent machines, the neon_local script needs to be configured to share the same etcd instance. 
+**NOTE**: If you have more than 2 regions, use different number for the `-o` argument of the `neonclone` script. This argument is used for offsetting the port numbers so that they do not collide when running on the same machine. For deployment on multiple machines, use the `-n` argument instead to set different hostnames.
 
 ## Start multi-region neon
-Change to `r1` directory and start neon with multi-region mode there. The following commands eventually start a postgres instance on the r1 timeline in multi-region mode
+Change to `r0` and start the global region:
 ```bash
 neon start
-neon pg create r1 --branch-name r1 --port 55433
-neon pg start r1
+neon endpoint start r0
 ```
-Change to `r2` and do the same thing, with the arguments switched to `r2`
+Change to `r1` directory then create and start a new endpoint
 ```bash
 neon start
-neon pg create r2 --branch-name r2 --port 55434
-neon pg start r2
+neon endpoint create r1 --branch-name r1 --pg-port 55434 --http-port 55435 --pg-version 14
+neon endpoint start r1
 ```
+Change to `r2` and do the same thing, with the arguments switched to `r2` and the port set up accordingly
+```bash
+neon start
+neon endpoint create r2 --branch-name r2 --pg-port 55436 --http-port 55437 --pg-version 14
+neon endpoint start r2
+```
+
 
 ## Start the transaction servers
 In the transaction server repo
-
 ```bash
 RUST_LOG=debug target/debug/xactserver \
-  --connect-pg postgresql://cloud_admin@localhost:55433/postgres \
+  --node-id 0 \
   --listen-pg 127.0.0.1:10000 \
-  --node-id 1 \
-  --nodes http://localhost:23000,http://localhost:23001
+  --connect-pg postgresql://cloud_admin@localhost:55432/postgres \
+  --nodes http://localhost:23000,http://localhost:23001,http://localhost:23002 \
+  --listen-http 127.0.0.1:8080
 ```
 ```bash
 RUST_LOG=debug target/debug/xactserver \
-  --connect-pg postgresql://cloud_admin@localhost:55434/postgres \
+  --node-id 1 \
   --listen-pg 127.0.0.1:10001 \
+  --connect-pg postgresql://cloud_admin@localhost:55434/postgres \
+  --nodes http://localhost:23000,http://localhost:23001,http://localhost:23002 \
+  --listen-http 127.0.0.1:8081
+```
+```bash
+RUST_LOG=debug target/debug/xactserver \
   --node-id 2 \
-  --nodes http://localhost:23000,http://localhost:23001
+  --listen-pg 127.0.0.1:10002 \
+  --connect-pg postgresql://cloud_admin@localhost:55436/postgres \
+  --nodes http://localhost:23000,http://localhost:23001,http://localhost:23002 \
+  --listen-http 127.0.0.1:8082
 ```
 ## Example multi-region transactions
+Connect to the global region to run DDL statements
+```bash
+psql -p55432 -h localhost -U cloud_admin postgres
+```
+Here we're creating table `measurement` partitioned by the `logdate` column with 2 partitions `measurement_2021` and `measurement_2022`, then assign 2 different regions for the 2 partitions:
+```sql
+CREATE EXTENSION remotexact;
+CREATE TABLE measurement (logdate DATE PRIMARY KEY, value INT) PARTITION BY RANGE (logdate);
+CREATE TABLE measurement_y2021 PARTITION OF measurement FOR VALUES FROM ('2021-01-01') TO ('2022-01-01');
+CREATE TABLE measurement_y2022 PARTITION OF measurement FOR VALUES FROM ('2022-01-01') TO ('2023-01-01');
+UPDATE pg_class SET relregion = 1 WHERE relname = 'measurement_y2021';
+UPDATE pg_class SET relregion = 1 WHERE relname = 'measurement_y2021_pkey';
+UPDATE pg_class SET relregion = 2 WHERE relname = 'measurement_y2022';
+UPDATE pg_class SET relregion = 2 WHERE relname = 'measurement_y2022_pkey';
+```
+
+Connect to one of the other regions to run DML statements:
+```
+psql -p55434 -h localhost -U cloud_admin postgres
+```
 ```sql
 INSERT INTO measurement VALUES
 (date '2021-01-01', 10),
@@ -176,14 +148,28 @@ INSERT INTO measurement VALUES
 (date '2022-03-06', 60);
 ```
 
+You should be able to see the data from any region:
+```sql
+postgres=# select * from measurement;
+  logdate   | value
+------------+-------
+ 2021-01-01 |    10
+ 2021-02-10 |    20
+ 2021-03-03 |    30
+ 2022-01-05 |    40
+ 2022-02-15 |    50
+ 2022-03-06 |    60
+(6 rows)
+```
+
+Some multi-region transactions
+
 ```sql
 UPDATE measurement SET value = 100 WHERE EXTRACT(MONTH FROM logdate) = 2;
 ```
-
 ```sql
 DELETE FROM measurement WHERE value = 100;
 ```
-
 ```sql
 BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
@@ -198,3 +184,5 @@ INSERT INTO measurement VALUES
 
 COMMIT;
 ```
+
+**NOTE**: We need to set the isolation level to `serializable` because we embed the read/write set collection code inside the SSI predicate lock functions, which are only activated at `serializable` level.
